@@ -1,35 +1,45 @@
 services:
   app:
-    image: ghcr.io/vas3k/taxhacker:latest
-    ports:
-      - "7331:7331"
+    image: 'ghcr.io/vas3k/taxhacker:latest'
+    # No need to expose 7331 to the host if you are using Coolify's proxy
+    # Coolify will ask which port the service is on (7331)
     environment:
       - NODE_ENV=production
       - SELF_HOSTED_MODE=true
       - UPLOAD_PATH=/app/data/uploads
-      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/taxhacker
+      - 'DATABASE_URL=postgresql://postgres:postgres@postgres:5432/taxhacker'
     volumes:
-      - ./data:/app/data
+      - taxhacker_data:/app/data
     restart: unless-stopped
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     logging:
-      driver: "local"
+      driver: local
       options:
-        max-size: "100M"
-        max-file: "3"
+        max-size: 100M
+        max-file: '3'
 
   postgres:
-    image: postgres:17-alpine
+    image: 'postgres:17-alpine'
     environment:
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=postgres
       - POSTGRES_DB=taxhacker
     volumes:
-      - ./pgdata:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d taxhacker"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
     logging:
-      driver: "local"
+      driver: local
       options:
-        max-size: "100M"
-        max-file: "3"
+        max-size: 100M
+        max-file: '3'
+
+volumes:
+  taxhacker_data:
+  postgres_data:
